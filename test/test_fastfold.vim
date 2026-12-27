@@ -66,6 +66,29 @@ function! Test_skip_special_buffers() abort
   call assert_equal('expr', &l:foldmethod)
 endfunction
 
+function! Test_filetype_option_lookup_keeps_temporary_buffer_current() abort
+  if !has('nvim-0.10') | return | endif
+  call s:Setup()
+  filetype plugin on
+  let original = bufnr('%')
+  let g:fastfold_filetype_hook_used_buffer = 0
+  augroup fastfold_test_option_lookup
+    autocmd!
+    autocmd FileType fastfoldtest let g:fastfold_filetype_hook_used_buffer = bufnr('%')
+          \ | setlocal commentstring=//\ %s
+  augroup END
+  try
+    let comment = luaeval("vim.api.nvim_get_option_value('commentstring', { filetype = 'fastfoldtest' })")
+    call assert_equal('// %s', comment)
+    call assert_notequal(original, g:fastfold_filetype_hook_used_buffer)
+    call assert_equal(original, bufnr('%'))
+  finally
+    autocmd! fastfold_test_option_lookup
+    unlet g:fastfold_filetype_hook_used_buffer
+    filetype plugin off
+  endtry
+endfunction
+
 function! Test_skip_small_buffers() abort
   let g:fastfold_minlines = 1000
   try

@@ -117,8 +117,12 @@ function! s:UpdateBuf(feedback)
   " skip if another session still loading
   if exists('g:SessionLoad') | return | endif
 
-  let s:curbuf = bufnr('%')
-  call s:Refresh("bufnr('%') == s:curbuf")
+  " Special buffers have no folds to refresh. During a Neovim filetype option
+  " lookup, switching windows would also leave its temporary buffer.
+  if empty(&l:buftype)
+    let s:curbuf = bufnr('%')
+    call s:Refresh("bufnr('%') == s:curbuf")
+  endif
 
   if !a:feedback | return | endif
 
